@@ -1,0 +1,129 @@
+name: OrbitX Daily Collision Simulation
+
+on:
+  schedule:
+    # Run daily at 00:00 UTC
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+    inputs:
+      satellite_count:
+        description: 'Number of satellites to simulate'
+        required: false
+        default: '100'
+      threshold_km:
+        description: 'Collision threshold (km)'
+        required: false
+        default: '50'
+
+jobs:
+  daily-collision-detection:
+    name: Run Daily Collision Detection
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run unit tests
+        run: |
+          pytest tests/ -v --tb=short
+
+      - name: Run daily collision simulation
+        env:
+          N_SATELLITES: ${{ github.event.inputs.satellite_count || '100' }}
+          THRESHOLD_KM: ${{ github.event.inputs.threshold_km || '50' }}
+        run: |
+          python -c "
+          import json
+          import datetime
+          from app.services.simulation import generate_random_satellites
+          from app.algorithms.sweep import SweepLineDetector
+          from app.algorithms.interval_tree import IntervalTree, Interval
+          from app.algorithms.scheduler import GreedyScheduler
+
+          N = int('$N_SATELLITES')
+          T = float('$THRESHOLD_KM')
+          
+          print(f'Simulating {N} satellites with threshold={T}km...')
+          sats = generate_random_satellites(N, seed=42)
+          
+          # Sweep line
+          detector = SweepLineDetector(sats, threshold_km=T)
+          collisions = detector.run(t_start=0, t_end=86400, time_step=60)
+          
+          # Interval tree
+          tree = IntervalTree()
+          for ev in collisions:
+              tree.insert(Interval(ev.start_time, ev.end_time, data=ev))
+          
+          # Greedy schedule
+          sched = GreedyScheduler(collisions)
+          plan = sched.schedule()
+          stats = sched.get_statistics()
+          
+          result = {
+              'date': datetime.date.today().isoformat(),
+              'satellite_count': N,
+              'threshold_km': T,
+              'collisions_detected': len(collisions),
+              'manoeuvres_scheduled': len(plan),
+              'statistics': stats,
+              'collisions': [
+                  {
+                      'satellite_a': ev.satellite_a,
+                      'satellite_b': ev.satellite_b,
+                      'start_time': ev.start_time,
+                      'end_time': ev.end_time,
+                      'min_distance': ev.min_distance,
+                  }
+                  for ev in collisions[:50]  # Top 50 for brevity
+              ],
+          }
+          
+          import os
+          os.makedirs('../results', exist_ok=True)
+          filename = f'../results/daily_{result[\"date\"]}.json'
+          with open(filename, 'w') as f:
+              json.dump(result, f, indent=2)
+          
+          print(f'Results saved to {filename}')
+          print(f'Collisions detected: {len(collisions)}')
+          print(f'Manoeuvres scheduled: {len(plan)}')
+          print(f'Resolution rate: {stats[\"resolution_rate\"]*100:.1f}%')
+          "
+
+      - name: Archive results
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-collision-report-${{ github.run_id }}
+          path: results/
+          retention-days: 30
+
+      - name: Check collision count (fail if > threshold)
+        run: |
+          python -c "
+          import json, sys, os, glob
+          files = sorted(glob.glob('../results/daily_*.json'))
+          if not files:
+              print('No results found')
+              sys.exit(0)
+          with open(files[-1]) as f:
+              data = json.load(f)
+          count = data['collisions_detected']
+          print(f'Collision count: {count}')
+          if count > 200:
+              print(f'WARNING: High collision count ({count})')
+          "

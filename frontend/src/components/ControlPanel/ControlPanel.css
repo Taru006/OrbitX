@@ -1,0 +1,114 @@
+/* ControlPanel v2 styles */
+
+.control-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* 2-column grid for N + Seed */
+.param-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+/* Slider row with inline label + value */
+.param-row-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2px;
+}
+
+.param-value {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent-primary);
+}
+
+/* Run button */
+.run-btn {
+  width: 100%;
+  margin-top: 12px;
+  padding: 8px 14px;
+  font-size: 12px;
+}
+
+/* Stream buttons row */
+.stream-btns {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+
+/* Algorithm pipeline */
+.algo-pipeline {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.algo-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: var(--radius-xs);
+  opacity: 0.45;
+  transition: var(--transition);
+}
+
+.algo-step.done {
+  opacity: 1;
+  background: rgba(74, 154, 190, 0.04);
+}
+
+.algo-num {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  color: var(--bg-deep);
+  font-size: 9px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.algo-num.done {
+  background: var(--accent-primary);
+}
+
+.algo-info { flex: 1; min-width: 0; }
+
+.algo-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
+.algo-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0;
+}
+
+.algo-complexity {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--accent-primary);
+  background: none;
+  padding: 0;
+}
+
+.algo-detail {
+  font-size: 10px;
+  color: var(--text-muted);
+}
